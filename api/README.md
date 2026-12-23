@@ -41,18 +41,15 @@ Sauf les trois premières, toutes demandent `Authorization: Bearer <token>`.
 
 ## Déploiement
 
-Un push sur `main` qui touche `api/` lance les tests, puis le déploiement (`.github/workflows/api.yml`). Tant que la variable `API_APP_DIR` n'existe pas, le déploiement est ignoré.
+Un push sur `main` qui touche `api/` lance les tests, puis le déploiement (`.github/workflows/api.yml`). La variable de dépôt `API_DEPLOY` doit valoir `true` ; toute autre valeur suspend le déploiement.
 
-Environnement GitHub `production` :
+Secrets de l'environnement GitHub `production`, réservé à la branche `main` :
 
-| Nom | Type | Contenu |
-|---|---|---|
-| `SSH_PRIVATE_KEY` | secret | Clé réservée au déploiement |
-| `SSH_HOST`, `SSH_USER` | variable | Accès SSH Infomaniak |
-| `SSH_KNOWN_HOSTS` | variable | Empreinte du serveur |
-| `REMOTE_PHP` | variable | Chemin de PHP 8.4 sur le serveur |
-
-`API_APP_DIR`, le dossier de l'API sur le serveur, est une variable **du dépôt** : la condition du déploiement est lue avant l'environnement.
+| Nom | Contenu |
+|---|---|
+| `SSH_PRIVATE_KEY` | Clé SSH de l'hébergement |
+| `SSH_HOST`, `SSH_USER` | Accès SSH Infomaniak |
+| `SSH_KNOWN_HOSTS` | Empreinte du serveur |
 
 Le site doit pointer sur `public/`. Son `.env.local` se crée à la main, à côté de `composer.json` :
 

@@ -59,8 +59,8 @@ jobs:
   deploy:
     name: Déploiement Infomaniak
     needs: check
-    # Sans la variable API_APP_DIR, l'hébergement n'est pas prêt : on ne fait rien.
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_APP_DIR != ''
+    # La variable de dépôt API_DEPLOY sert d'interrupteur.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_DEPLOY == 'true'
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -69,11 +69,13 @@ jobs:
       group: deploy-api
       cancel-in-progress: false
     env:
-      SSH_HOST: ${{ vars.SSH_HOST }}
-      SSH_USER: ${{ vars.SSH_USER }}
-      APP_DIR: ${{ vars.API_APP_DIR }}
+      # En secrets pour être masqués : les journaux d'un dépôt public le sont aussi.
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      # Relatif au dossier personnel de l'utilisateur SSH.
+      APP_DIR: sites/api.store.antoninpamart.fr
       # `php` seul peut pointer sur une version plus ancienne que celle du site.
-      REMOTE_PHP: ${{ vars.REMOTE_PHP }}
+      REMOTE_PHP: /opt/php8.4/bin/php
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -87,7 +89,7 @@ jobs:
       - name: Configurer SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy)
