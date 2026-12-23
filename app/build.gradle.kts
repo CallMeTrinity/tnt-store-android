@@ -16,6 +16,8 @@ val catalogUrl = providers.gradleProperty("tntCatalogUrl")
     .getOrElse("https://store.antoninpamart.fr/apps.json")
 val githubApi = providers.gradleProperty("tntGithubApi")
     .getOrElse("https://api.github.com")
+val apiUrl = providers.gradleProperty("tntApiUrl")
+    .getOrElse("https://api.store.antoninpamart.fr")
 
 android {
     namespace = "fr.antoninpamart.tntstore"
@@ -34,6 +36,7 @@ android {
 
         buildConfigField("String", "CATALOG_URL", "\"$catalogUrl\"")
         buildConfigField("String", "GITHUB_API", "\"$githubApi\"")
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 
     signingConfigs {
@@ -93,6 +96,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

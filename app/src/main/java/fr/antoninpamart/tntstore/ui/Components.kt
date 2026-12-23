@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -78,6 +80,17 @@ fun HazardStripe(modifier: Modifier = Modifier) {
     }
 }
 
+/** L'en-tête des écrans secondaires. */
+@Composable
+fun BackBar(onBack: () -> Unit) {
+    Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        HazardStripe()
+        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back))
+        }
+    }
+}
+
 /** L'icône de l'app installée, ou sa première lettre. */
 @Composable
 fun AppIcon(entry: StoreEntry, size: Dp, modifier: Modifier = Modifier) {
@@ -131,10 +144,11 @@ fun PrimaryAction(entry: StoreEntry, actions: EntryActions, modifier: Modifier =
 }
 
 @Composable
-fun StoreButton(label: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun StoreButton(label: Int, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         shape = MaterialTheme.shapes.small,
         contentPadding = PaddingValues(horizontal = 12.dp),
     ) { ButtonLabel(label) }

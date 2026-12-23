@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,14 +42,7 @@ import fr.antoninpamart.tntstore.ui.theme.Coal400
 @Composable
 fun DetailScreen(entry: StoreEntry?, install: InstallStatus?, actions: EntryActions, onBack: () -> Unit) {
     Scaffold(
-        topBar = {
-            Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-                HazardStripe()
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back))
-                }
-            }
-        },
+        topBar = { BackBar(onBack) },
     ) { padding ->
         // Absente le temps du chargement, ou retirée du catalogue entre-temps.
         if (entry == null) return@Scaffold

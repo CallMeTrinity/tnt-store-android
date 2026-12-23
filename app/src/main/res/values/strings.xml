@@ -56,6 +56,43 @@
     <string name="error_blocked">Android a bloqué l’installation.</string>
     <string name="error_install">L’installation a échoué.</string>
 
+    <string name="account">Compte</string>
+    <string name="account_intro">Un compte retient les applications installées depuis TNT Store et leur version. Tu pourras toutes les réinstaller sur un nouveau téléphone.</string>
+    <string name="account_privacy">Sont enregistrés ton adresse email, le nom de ce téléphone et les applications du catalogue qui y sont installées. Jamais les autres applications, ni leurs données.</string>
+    <string name="account_expired">Ta session a expiré et tes applications ne sont plus enregistrées. Reconnecte-toi pour reprendre.</string>
+    <string name="label_email">Adresse email</string>
+    <string name="label_code">Code à 6 chiffres</string>
+    <string name="action_send_code">Recevoir un code</string>
+    <string name="action_sign_in">Se connecter</string>
+    <string name="action_resend">Renvoyer un code</string>
+    <string name="action_change_email">Changer d’adresse</string>
+    <string name="action_sign_out">Se déconnecter</string>
+    <string name="action_delete_account">Supprimer le compte</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_restore">Restaurer</string>
+    <string name="action_remove">Retirer</string>
+    <string name="action_install_all">Tout installer</string>
+    <string name="code_sent">Un code a été envoyé à %1$s. Il est valable 10 minutes. Regarde aussi dans les indésirables.</string>
+    <string name="devices">Appareils</string>
+    <string name="this_device">Ce téléphone</string>
+    <string name="no_other_device">Sur ton prochain téléphone, connecte-toi avec la même adresse pour retrouver ces applications.</string>
+    <string name="nothing_to_restore">Rien à restaurer sur ce téléphone.</string>
+    <plurals name="device_apps">
+        <item quantity="one">%1$d application · %2$s</item>
+        <item quantity="many">%1$d applications · %2$s</item>
+        <item quantity="other">%1$d applications · %2$s</item>
+    </plurals>
+    <string name="restore_text">La dernière version de chaque application sera installée. Android te demandera de confirmer chacune d’elles. Leurs données ne sont pas restaurées.</string>
+    <string name="restore_done">Toutes les applications disponibles sont installées.</string>
+    <string name="restore_gone">Absentes du catalogue aujourd’hui : %1$d</string>
+    <string name="delete_account_title">Supprimer le compte ?</string>
+    <string name="delete_account_text">Ton adresse et la liste de tes appareils seront effacées définitivement. Les applications installées restent en place.</string>
+    <string name="error_network">Impossible de joindre le serveur. Vérifie ta connexion.</string>
+    <string name="error_server">Le serveur a un problème. Réessaie plus tard.</string>
+    <string name="error_email">Cette adresse email n’est pas valide.</string>
+    <string name="error_code">Code incorrect ou expiré. Après 5 essais, il faut en demander un nouveau.</string>
+    <string name="error_too_many">Trop de demandes. Réessaie dans une heure.</string>
+
     <string name="channel_updates">Mises à jour disponibles</string>
     <plurals name="updates_available">
         <item quantity="one">%1$d mise à jour disponible</item>

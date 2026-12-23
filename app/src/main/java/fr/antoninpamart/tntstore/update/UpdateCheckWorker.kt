@@ -13,7 +13,8 @@ import fr.antoninpamart.tntstore.data.AppStatus
 import java.util.concurrent.TimeUnit
 
 /**
- * Cherche les mises à jour, même app fermée. WorkManager choisit le moment
+ * Cherche les mises à jour et enregistre les apps sur le compte, même app
+ * fermée. WorkManager choisit le moment
  * exact pour ménager la batterie, et survit aux redémarrages du téléphone.
  */
 class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -23,7 +24,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         app.repository.refresh()
         val state = app.repository.state.value
         app.notifier.notify(state.entries.filter { it.status == AppStatus.UpdateAvailable })
-        return if (state.failed && runAttemptCount < 3) Result.retry() else Result.success()
+        val synced = app.account.sync()
+        return if ((state.failed || !synced) && runAttemptCount < 3) Result.retry() else Result.success()
     }
 
     companion object {

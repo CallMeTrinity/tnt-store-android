@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import fr.antoninpamart.tntstore.TntStoreApp
+import fr.antoninpamart.tntstore.account.AccountRepository
 import fr.antoninpamart.tntstore.data.AppStatus
 import fr.antoninpamart.tntstore.data.StoreEntry
 import fr.antoninpamart.tntstore.data.StoreRepository
@@ -32,6 +33,7 @@ data class UiState(
 class StoreViewModel(
     private val repository: StoreRepository,
     private val installer: Installer,
+    private val account: AccountRepository,
     private val ownPackage: String,
 ) : ViewModel() {
 
@@ -42,7 +44,11 @@ class StoreViewModel(
     /** À chaque retour dans l'app : une app a pu être installée ou retirée ailleurs. */
     fun onResume() {
         repository.refreshInstalled()
-        viewModelScope.launch { repository.refresh(maxAgeMillis = 2 * 60 * 1000) }
+        viewModelScope.launch {
+            repository.refresh(maxAgeMillis = 2 * 60 * 1000)
+            // Rattrape un envoi raté, par exemple hors ligne.
+            account.sync()
+        }
     }
 
     fun refresh() {
@@ -52,6 +58,8 @@ class StoreViewModel(
     fun install(entry: StoreEntry) {
         entry.latest?.let { installer.install(entry.packageName, it.apk) }
     }
+
+    fun installAll(entries: List<StoreEntry>) = entries.forEach(::install)
 
     fun updateAll() {
         val updates = state.value.entries.filter { it.status == AppStatus.UpdateAvailable }
@@ -69,7 +77,7 @@ class StoreViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TntStoreApp
-                StoreViewModel(app.repository, app.installer, app.packageName)
+                StoreViewModel(app.repository, app.installer, app.account, app.packageName)
             }
         }
     }

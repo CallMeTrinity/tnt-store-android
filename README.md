@@ -1,6 +1,8 @@
 # TNT Store pour Android
 
-La version Android de [TNT Store](https://store.antoninpamart.fr) : elle installe les applications du catalogue, compare les versions installées aux dernières publiées et propose les mises à jour.
+La version Android de [TNT Store](https://store.antoninpamart.fr) : elle installe les applications du catalogue, compare les versions installées aux dernières publiées et propose les mises à jour. Un compte facultatif retient les applications installées, pour tout retrouver sur un nouveau téléphone.
+
+Le dépôt contient l'app Android, à la racine, et l'[API des comptes](api/README.md), dans `api/`.
 
 ## Fonctionnement
 
@@ -10,12 +12,21 @@ La version Android de [TNT Store](https://store.antoninpamart.fr) : elle install
 - Chaque APK est comparé à l'empreinte SHA-256 fournie par GitHub, puis Android vérifie sa signature.
 - Une première installation demande toujours une confirmation. Ensuite, Android peut mettre à jour sans rien demander.
 
+### Compte et restauration
+
+- Sans compte, rien ne part du téléphone vers l'API.
+- Avec un compte, l'app envoie le nom du téléphone et les apps **du catalogue** qui y sont installées, à chaque changement. Jamais les autres apps.
+- La restauration installe la dernière version de chaque app, pas celle d'avant. Leurs données ne sont pas restaurées.
+- L'identifiant du téléphone est calculé à partir de `ANDROID_ID` et n'est pas enregistré. Copié sur un nouveau téléphone, il lui ferait écraser la liste de l'ancien.
+- La session est dans `noBackupFilesDir`, hors des sauvegardes Android.
+
 ## Où est quoi
 
 | Dossier | Rôle |
 |---|---|
 | `data/` | Catalogue, releases, versions installées. `StoreRepository` croise le tout. |
 | `install/` | Téléchargement, vérification et installation avec `PackageInstaller`. |
+| `account/` | Session, appels à l'API et envoi des apps installées. |
 | `update/` | Recherche périodique des mises à jour et notification. |
 | `ui/` | Écrans Compose et `StoreViewModel`. |
 
@@ -37,6 +48,13 @@ adb reverse tcp:8000 tcp:8000
 ```
 
 `adb reverse` fait passer les requêtes par le câble. Sans lui, Android 17 bloque l'accès au réseau local.
+
+Pour utiliser l'API locale, avec le port donné par `ddev describe` (ligne `web`, `web:80`) :
+
+```sh
+adb reverse tcp:8081 tcp:<port>
+./gradlew installDebug -PtntApiUrl=http://127.0.0.1:8081
+```
 
 ## Publier une version
 

@@ -39,6 +39,12 @@ private data object ListRoute
 @Serializable
 private data class DetailRoute(val packageName: String)
 
+@Serializable
+private data object AccountRoute
+
+@Serializable
+private data class RestoreRoute(val deviceId: String)
+
 /** Ce qu'un écran peut demander pour une app. */
 class EntryActions(
     val install: (StoreEntry) -> Unit,
@@ -49,7 +55,10 @@ class EntryActions(
 )
 
 @Composable
-fun StoreApp(viewModel: StoreViewModel = viewModel(factory = StoreViewModel.Factory)) {
+fun StoreApp(
+    viewModel: StoreViewModel = viewModel(factory = StoreViewModel.Factory),
+    accountViewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory),
+) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -76,6 +85,10 @@ fun StoreApp(viewModel: StoreViewModel = viewModel(factory = StoreViewModel.Fact
         uninstall = { context.tryStart(Intent(Intent.ACTION_DELETE, "package:${it.packageName}".toUri())) },
     )
 
+    val showDetail = { entry: StoreEntry ->
+        navController.navigate(DetailRoute(entry.packageName)) { launchSingleTop = true }
+    }
+
     NavHost(navController, startDestination = ListRoute) {
         composable<ListRoute> {
             ListScreen(
@@ -83,9 +96,8 @@ fun StoreApp(viewModel: StoreViewModel = viewModel(factory = StoreViewModel.Fact
                 actions = actions,
                 onRefresh = viewModel::refresh,
                 onUpdateAll = { withInstallPermission(viewModel::updateAll) },
-                onSelect = { entry ->
-                    navController.navigate(DetailRoute(entry.packageName)) { launchSingleTop = true }
-                },
+                onSelect = showDetail,
+                onAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
             )
         }
         composable<DetailRoute> { backStackEntry ->
@@ -94,6 +106,27 @@ fun StoreApp(viewModel: StoreViewModel = viewModel(factory = StoreViewModel.Fact
                 entry = state.entries.find { it.packageName == route.packageName },
                 install = state.installs[route.packageName],
                 actions = actions,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<AccountRoute> {
+            AccountScreen(
+                viewModel = accountViewModel,
+                entries = state.entries,
+                onRestore = { navController.navigate(RestoreRoute(it.id)) { launchSingleTop = true } },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<RestoreRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<RestoreRoute>()
+            val account by accountViewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { if (account.devices == null) accountViewModel.refresh() }
+            RestoreScreen(
+                device = account.devices?.find { it.id == route.deviceId },
+                state = state,
+                actions = actions,
+                onInstallAll = { entries -> withInstallPermission { viewModel.installAll(entries) } },
+                onSelect = showDetail,
                 onBack = { navController.popBackStack() },
             )
         }
