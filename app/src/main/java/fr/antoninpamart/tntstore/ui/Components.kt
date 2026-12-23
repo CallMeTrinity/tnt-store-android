@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -24,9 +27,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +51,9 @@ import androidx.core.graphics.drawable.toBitmap
 import fr.antoninpamart.tntstore.R
 import fr.antoninpamart.tntstore.data.AppStatus
 import fr.antoninpamart.tntstore.data.StoreEntry
+import fr.antoninpamart.tntstore.install.InstallReport
 import fr.antoninpamart.tntstore.install.InstallStatus
+import fr.antoninpamart.tntstore.install.ReportStatus
 import fr.antoninpamart.tntstore.ui.theme.Blaze400
 import fr.antoninpamart.tntstore.ui.theme.Blaze500
 import fr.antoninpamart.tntstore.ui.theme.Coal100
@@ -167,7 +176,10 @@ fun InstallProgress(entry: StoreEntry, install: InstallStatus, actions: EntryAct
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
-            StoreButton(R.string.action_retry) { actions.install(entry) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StoreButton(R.string.action_retry) { actions.install(entry) }
+                if (install.report != null) ReportButton(install.report, install.reportStatus) { actions.report(entry) }
+            }
         }
         return
     }
@@ -196,6 +208,56 @@ fun InstallProgress(entry: StoreEntry, install: InstallStatus, actions: EntryAct
         IconButton(onClick = { actions.cancel(entry) }) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_cancel))
         }
+    }
+}
+
+/** Montre exactement ce qui partira, et n'envoie rien sans accord. */
+@Composable
+private fun ReportButton(report: InstallReport, status: ReportStatus, onSend: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, enabled = status == ReportStatus.Ready || status == ReportStatus.Failed) {
+        ButtonLabel(
+            when (status) {
+                ReportStatus.Ready -> R.string.action_report
+                ReportStatus.Sending -> R.string.report_sending
+                ReportStatus.Sent -> R.string.report_sent
+                ReportStatus.Failed -> R.string.report_failed
+            }
+        )
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.report_title), style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.report_text))
+                    Text(
+                        listOfNotNull(
+                            "${report.packageName} ${report.appVersion}",
+                            report.error,
+                            report.detail,
+                            "${report.deviceModel}, API ${report.androidApi}",
+                            "TNT Store ${report.storeVersion}",
+                        ).joinToString("\n"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Coal100,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    open = false
+                    onSend()
+                }) { Text(stringResource(R.string.action_send)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

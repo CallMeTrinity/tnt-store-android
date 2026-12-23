@@ -35,6 +35,7 @@ data class StoreState(
 class StoreRepository(
     private val client: OkHttpClient,
     private val installedApps: InstalledApps,
+    private val betaChannel: BetaChannel,
     private val catalogUrl: String,
     private val githubApi: String,
     private val abis: List<String>,
@@ -67,6 +68,14 @@ class StoreRepository(
         state.copy(entries = state.entries.map { it.copy(installed = installedApps.find(it.packageName)) })
     }
 
+    /** Sans réseau : les préversions sont déjà dans les releases chargées. */
+    fun setBeta(packageName: String, enabled: Boolean) {
+        betaChannel.setEnabled(packageName, enabled)
+        _state.update { state ->
+            state.copy(entries = state.entries.map { if (it.packageName == packageName) it.copy(beta = enabled) else it })
+        }
+    }
+
     /** @return `false` si au moins une requête a échoué. */
     private suspend fun load(cache: CacheControl): Boolean = coroutineScope {
         val catalog = fetch(catalogUrl, cache, ::parseCatalog) ?: return@coroutineScope false
@@ -88,6 +97,7 @@ class StoreRepository(
                 packageName = packageName,
                 releases = fetched ?: known[packageName]?.releases.orEmpty(),
                 installed = installedApps.find(packageName),
+                beta = betaChannel.isEnabled(packageName),
             )
         }
         _state.update { it.copy(entries = entries) }

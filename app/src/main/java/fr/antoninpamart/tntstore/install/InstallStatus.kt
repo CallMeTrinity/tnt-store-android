@@ -16,5 +16,10 @@ sealed interface InstallStatus {
     /** Android demande l'accord de l'utilisateur ; [intent] ouvre sa fenêtre. */
     data class AwaitingConfirmation(val intent: Intent) : InstallStatus
 
-    data class Failed(@param:StringRes val message: Int) : InstallStatus
+    /** @property report `null` si l'échec vient du téléphone ou du réseau : rien à signaler. */
+    data class Failed(
+        @param:StringRes val message: Int,
+        val report: InstallReport? = null,
+        val reportStatus: ReportStatus = ReportStatus.Ready,
+    ) : InstallStatus
 }

@@ -7,6 +7,7 @@ import fr.antoninpamart.tntstore.account.DeviceSnapshot
 import fr.antoninpamart.tntstore.account.SavedApp
 import fr.antoninpamart.tntstore.account.Session
 import fr.antoninpamart.tntstore.account.SessionStore
+import fr.antoninpamart.tntstore.install.InstallReport
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -136,8 +137,24 @@ class AccountRepositoryTest {
         assertEquals(SESSION, repository.session.value)
     }
 
+    @Test
+    fun `un signalement ne contient pas le jeton`() = runBlocking {
+        respond(204)
+        api().sendReport(InstallReport("a.b", "v1.0", "conflict", null, "Pixel", 37, "1.2.0"))
+        val request = server.takeRequest()
+        assertEquals("/v1/reports", request.url.encodedPath)
+        assertNull(request.headers["Authorization"])
+        assertEquals(
+            """{"packageName":"a.b","appVersion":"v1.0","error":"conflict","detail":null,""" +
+                """"deviceModel":"Pixel","androidApi":37,"storeVersion":"1.2.0"}""",
+            request.body?.utf8(),
+        )
+    }
+
+    private fun api() = AccountApi(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
+
     private fun repository() = AccountRepository(
-        api = AccountApi(OkHttpClient(), server.url("/").toString().removeSuffix("/")),
+        api = api(),
         store = store,
         deviceId = "telephone",
         snapshot = { snapshot },

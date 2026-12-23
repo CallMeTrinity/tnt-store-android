@@ -73,9 +73,14 @@ private fun List<GitHubAsset>.pickApk(abis: List<String>): GitHubAsset? {
         ?: apks.find { apk -> knownAbis.none { apk.name.contains(it) } }
 }
 
-/** La version à proposer : la plus haute stable, ou à défaut une préversion. */
-fun List<Release>.latest(): Release? {
-    val candidates = filterNot { it.prerelease }.ifEmpty { this }
+/**
+ * La version à proposer : la plus haute stable, ou à défaut une préversion.
+ *
+ * @param beta met les préversions à égalité. Une stable plus haute l'emporte
+ *   toujours : on ne reste pas bloqué sur une vieille bêta.
+ */
+fun List<Release>.latest(beta: Boolean = false): Release? {
+    val candidates = if (beta) this else filterNot { it.prerelease }.ifEmpty { this }
     return candidates.filter { it.version != null }.maxByOrNull { it.version!! }
         ?: candidates.firstOrNull()
 }

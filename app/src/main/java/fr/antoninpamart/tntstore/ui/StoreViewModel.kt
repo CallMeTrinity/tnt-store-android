@@ -56,7 +56,7 @@ class StoreViewModel(
     }
 
     fun install(entry: StoreEntry) {
-        entry.latest?.let { installer.install(entry.packageName, it.apk) }
+        entry.latest?.let { installer.install(entry.packageName, it) }
     }
 
     fun installAll(entries: List<StoreEntry>) = entries.forEach(::install)
@@ -66,12 +66,16 @@ class StoreViewModel(
         // TNT Store en dernier : sa mise à jour le ferme, et stopperait les autres.
         val (self, others) = updates.partition { it.packageName == ownPackage }
         viewModelScope.launch {
-            others.mapNotNull { entry -> entry.latest?.let { installer.install(entry.packageName, it.apk) } }.joinAll()
+            others.mapNotNull { entry -> entry.latest?.let { installer.install(entry.packageName, it) } }.joinAll()
             self.forEach(::install)
         }
     }
 
     fun cancel(entry: StoreEntry) = installer.cancel(entry.packageName)
+
+    fun report(entry: StoreEntry) = installer.report(entry.packageName)
+
+    fun setBeta(entry: StoreEntry, enabled: Boolean) = repository.setBeta(entry.packageName, enabled)
 
     companion object {
         val Factory = viewModelFactory {

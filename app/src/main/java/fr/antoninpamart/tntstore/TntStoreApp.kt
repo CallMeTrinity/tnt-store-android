@@ -4,11 +4,13 @@ import android.app.Application
 import android.os.Build
 import fr.antoninpamart.tntstore.account.AccountApi
 import fr.antoninpamart.tntstore.account.AccountRepository
+import fr.antoninpamart.tntstore.account.ApiException
 import fr.antoninpamart.tntstore.account.DeviceSnapshot
 import fr.antoninpamart.tntstore.account.SavedApp
 import fr.antoninpamart.tntstore.account.SessionStore
 import fr.antoninpamart.tntstore.account.deviceId
 import fr.antoninpamart.tntstore.account.deviceName
+import fr.antoninpamart.tntstore.data.BetaChannel
 import fr.antoninpamart.tntstore.data.InstalledApps
 import fr.antoninpamart.tntstore.data.StoreRepository
 import fr.antoninpamart.tntstore.install.ApkDownloader
@@ -44,22 +46,32 @@ class TntStoreApp : Application() {
     private val installedApps by lazy { InstalledApps(packageManager) }
     private val downloader by lazy { ApkDownloader(client, File(cacheDir, "apk")) }
 
+    private val api by lazy { AccountApi(client, BuildConfig.API_URL) }
+
     val repository by lazy {
         StoreRepository(
             client = client,
             installedApps = installedApps,
+            betaChannel = BetaChannel(this),
             catalogUrl = BuildConfig.CATALOG_URL,
             githubApi = BuildConfig.GITHUB_API,
             abis = Build.SUPPORTED_ABIS.toList(),
         )
     }
     val installer by lazy {
-        Installer(this, downloader, installedApps, scope, onInstalled = repository::refreshInstalled)
+        Installer(this, downloader, installedApps, scope, onInstalled = repository::refreshInstalled) { report ->
+            try {
+                api.sendReport(report)
+                true
+            } catch (_: ApiException) {
+                false
+            }
+        }
     }
     val notifier by lazy { UpdateNotifier(this) }
     val account by lazy {
         AccountRepository(
-            api = AccountApi(client, BuildConfig.API_URL),
+            api = api,
             store = SessionStore(File(noBackupFilesDir, "session.json")),
             deviceId = deviceId(),
             snapshot = ::snapshot,

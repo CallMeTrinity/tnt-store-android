@@ -1,7 +1,8 @@
 name: Release
 
 # Un tag vX.Y.Z construit l'APK signé et le publie dans une release GitHub.
-# TNT Store y trouve ensuite sa propre mise à jour.
+# TNT Store y trouve ensuite sa propre mise à jour. Un tag vX.Y.Z-beta.N crée une
+# préversion, proposée seulement à ceux qui ont activé les versions bêta.
 on:
   push:
     tags: ['v*']
@@ -21,8 +22,8 @@ jobs:
 
       - name: Version
         run: |
-          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Tag « $GITHUB_REF_NAME » hors format vX.Y.Z."
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$'; then
+            echo "::error::Tag « $GITHUB_REF_NAME » hors format vX.Y.Z ou vX.Y.Z-beta.N."
             exit 1
           fi
           version="${GITHUB_REF_NAME#v}"
@@ -82,6 +83,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.apk \
+          flags=(--latest)
+          case "$TNT_VERSION_NAME" in *-beta.*) flags=(--prerelease --latest=false) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.apk "${flags[@]}" \
             --title "TNT Store $TNT_VERSION_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md"

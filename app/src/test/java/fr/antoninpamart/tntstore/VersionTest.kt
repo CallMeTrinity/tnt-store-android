@@ -28,6 +28,15 @@ class VersionTest {
     }
 
     @Test
+    fun `classe les betas dans l'ordre`() {
+        val ordered = listOf(
+            "1.2.0-alpha", "1.2.0-beta", "1.2.0-beta.1", "1.2.0-beta.9", "1.2.0-beta.10", "1.2.0-rc.1", "1.2.0",
+        )
+        assertEquals(ordered, ordered.shuffled().sortedBy(::version))
+        assertTrue(version("1.2.0-beta10") > version("1.2.0-beta9"))
+    }
+
+    @Test
     fun `refuse ce qui n'est pas une version`() {
         assertNull(Version.parse("dev-12"))
         assertNull(Version.parse(""))

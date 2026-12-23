@@ -93,6 +93,18 @@
     <string name="error_code">Code incorrect ou expiré. Après 5 essais, il faut en demander un nouveau.</string>
     <string name="error_too_many">Trop de demandes. Réessaie dans une heure.</string>
 
+    <string name="beta_title">Versions bêta</string>
+    <string name="beta_text">Recevoir les versions de test avant leur sortie. Elles peuvent être instables.</string>
+    <string name="beta_leaving">Tu gardes la bêta installée jusqu’à la prochaine version stable. Android ne permet pas de revenir en arrière.</string>
+
+    <string name="action_report">Signaler</string>
+    <string name="action_send">Envoyer</string>
+    <string name="report_title">Signaler cet échec</string>
+    <string name="report_text">Voici tout ce qui sera envoyé au développeur, sans lien avec ton compte :</string>
+    <string name="report_sending">Envoi…</string>
+    <string name="report_sent">Signalé, merci</string>
+    <string name="report_failed">Non envoyé, réessayer</string>
+
     <string name="channel_updates">Mises à jour disponibles</string>
     <plurals name="updates_available">
         <item quantity="one">%1$d mise à jour disponible</item>

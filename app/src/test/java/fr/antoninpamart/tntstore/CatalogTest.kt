@@ -9,7 +9,9 @@ import fr.antoninpamart.tntstore.data.latest
 import fr.antoninpamart.tntstore.data.parseCatalog
 import fr.antoninpamart.tntstore.data.parseReleases
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
@@ -59,6 +61,31 @@ class CatalogTest {
         )
         assertEquals("v2.0.0", releases(beta).latest()?.tag)
         assertNull(emptyList<Release>().latest())
+    }
+
+    @Test
+    fun `le canal beta ajoute les preversions`() {
+        fun beta(tag: String) = release(tag, asset("a.apk"), extra = ""","prerelease":true""")
+        val stable = release("v1.2.0", asset("a.apk"))
+        assertEquals("v1.3.0-beta.2", releases(beta("v1.3.0-beta.1"), stable, beta("v1.3.0-beta.2")).latest(beta = true)?.tag)
+        // La stable sortie après la bêta la remplace.
+        assertEquals("v1.2.0", releases(beta("v1.2.0-beta.9"), stable).latest(beta = true)?.tag)
+    }
+
+    @Test
+    fun `quitter le canal beta garde la version installee`() {
+        val published = releases(
+            release("v1.3.0-beta.1", asset("a.apk"), extra = ""","prerelease":true"""),
+            release("v1.2.0", asset("a.apk")),
+        )
+        fun entry(installed: String, beta: Boolean) =
+            StoreEntry(CatalogApp("a", "b"), "x.y", published, InstalledApp(installed, 1), beta)
+
+        assertEquals(AppStatus.UpToDate, entry("1.2.0", beta = false).status)
+        assertEquals(AppStatus.UpdateAvailable, entry("1.2.0", beta = true).status)
+        assertEquals(AppStatus.UpToDate, entry("1.3.0-beta.1", beta = false).status)
+        assertTrue(entry("1.3.0-beta.1", beta = false).runsPrerelease)
+        assertFalse(entry("1.2.0", beta = false).runsPrerelease)
     }
 
     @Test

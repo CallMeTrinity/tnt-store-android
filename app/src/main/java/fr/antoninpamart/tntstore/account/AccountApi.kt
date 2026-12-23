@@ -1,6 +1,7 @@
 package fr.antoninpamart.tntstore.account
 
 import fr.antoninpamart.tntstore.data.json
+import fr.antoninpamart.tntstore.install.InstallReport
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,6 +56,11 @@ class AccountApi(private val client: OkHttpClient, private val baseUrl: String) 
 
     suspend fun deleteDevice(token: String, id: String) {
         call("DELETE", "/v1/devices/$id", token)
+    }
+
+    /** Sans jeton, même connecté : un signalement n'est lié à aucun compte. */
+    suspend fun sendReport(report: InstallReport) {
+        call("POST", "/v1/reports", body = json.encodeToString(report))
     }
 
     private suspend fun call(method: String, path: String, token: String? = null, body: String? = null): String =

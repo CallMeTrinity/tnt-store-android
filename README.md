@@ -12,9 +12,19 @@ Le dépôt contient l'app Android, à la racine, et l'[API des comptes](api/READ
 - Chaque APK est comparé à l'empreinte SHA-256 fournie par GitHub, puis Android vérifie sa signature.
 - Une première installation demande toujours une confirmation. Ensuite, Android peut mettre à jour sans rien demander.
 
+### Versions bêta
+
+- Une release GitHub marquée « pre-release » est une bêta. Elle n'est proposée qu'à ceux qui ont activé les versions bêta de cette app, sauf si l'app n'a encore aucune version stable.
+- La plus haute version l'emporte : la stable `1.3.0` remplace `1.3.0-beta.4`.
+- Désactiver les bêtas ne réinstalle pas l'ancienne version, car Android refuse de revenir en arrière.
+
+### Signalements
+
+Quand une installation échoue, le bouton « Signaler » envoie à l'API l'app, sa version, l'erreur, le modèle du téléphone, la version d'Android et celle de TNT Store. Rien ne part sans ce geste, et rien ne le relie à un compte. Les pannes de réseau et le manque de place ne se signalent pas.
+
 ### Compte et restauration
 
-- Sans compte, rien ne part du téléphone vers l'API.
+- Sans compte, aucune liste d'apps ne part du téléphone.
 - Avec un compte, l'app envoie le nom du téléphone et les apps **du catalogue** qui y sont installées, à chaque changement. Jamais les autres apps.
 - La restauration installe la dernière version de chaque app, pas celle d'avant. Leurs données ne sont pas restaurées.
 - L'identifiant du téléphone est calculé à partir de `ANDROID_ID` et n'est pas enregistré. Copié sur un nouveau téléphone, il lui ferait écraser la liste de l'ancien.
@@ -60,5 +70,7 @@ adb reverse tcp:8081 tcp:<port>
 
 1. Ajouter une section `## [X.Y.Z]` dans `CHANGELOG.md`.
 2. Pousser un tag `vX.Y.Z`.
+
+Pour une bêta, utiliser `X.Y.Z-beta.N` aux deux endroits : la release est alors marquée « pre-release ».
 
 Le workflow `release.yml` construit l'APK, le signe, vérifie sa version et sa signature, puis crée la release. Il utilise les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD` ; l'alias de la clé est `tntstore`.

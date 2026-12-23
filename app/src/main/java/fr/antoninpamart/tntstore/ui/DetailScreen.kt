@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.antoninpamart.tntstore.R
 import fr.antoninpamart.tntstore.data.AppStatus
@@ -114,6 +117,8 @@ private fun Summary(entry: StoreEntry, install: InstallStatus?, actions: EntryAc
             Text(stringResource(R.string.self_update_notice), style = MaterialTheme.typography.bodyMedium)
         }
 
+        BetaSwitch(entry, onChange = { actions.setBeta(entry, it) })
+
         val uriHandler = LocalUriHandler.current
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = {
@@ -123,6 +128,28 @@ private fun Summary(entry: StoreEntry, install: InstallStatus?, actions: EntryAc
                 TextButton(onClick = { actions.uninstall(entry) }) { ButtonLabel(R.string.action_uninstall) }
             }
         }
+    }
+}
+
+@Composable
+private fun BetaSwitch(entry: StoreEntry, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(entry.beta, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.beta_title), style = MaterialTheme.typography.titleMedium, color = Coal100)
+            // Android refuse de revenir en arrière : la bêta installée reste en place.
+            val ahead = !entry.beta && entry.runsPrerelease
+            Text(
+                stringResource(if (ahead) R.string.beta_leaving else R.string.beta_text),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Switch(checked = entry.beta, onCheckedChange = null)
     }
 }
 

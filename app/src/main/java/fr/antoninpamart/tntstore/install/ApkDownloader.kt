@@ -22,7 +22,7 @@ class ApkDownloader(private val client: OkHttpClient, private val directory: Fil
 
     suspend fun download(packageName: String, apk: Apk, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
-            val expected = apk.sha256 ?: throw InstallException(R.string.error_no_digest)
+            val expected = apk.sha256 ?: throw InstallException(R.string.error_no_digest, "no_digest")
             directory.mkdirs()
             val file = File(directory, "$packageName.apk")
             val digest = MessageDigest.getInstance("SHA-256")
@@ -58,7 +58,7 @@ class ApkDownloader(private val client: OkHttpClient, private val directory: Fil
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
             if (!actual.equals(expected, ignoreCase = true)) {
                 file.delete()
-                throw InstallException(R.string.error_digest)
+                throw InstallException(R.string.error_digest, "digest")
             }
             file
         }

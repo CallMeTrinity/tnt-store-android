@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0]
+
+- Versions bêta : active-les sur la fiche d'une application pour recevoir ses versions de test.
+- Quand une installation échoue, un bouton permet de le signaler. L'écran montre ce qui sera envoyé, sans lien avec le compte.
+- Les versions bêta sont classées dans le bon ordre : `beta.10` après `beta.9`.
+
 ## [1.1.0]
 
 - Compte facultatif : TNT Store retient les applications installées sur chaque téléphone.

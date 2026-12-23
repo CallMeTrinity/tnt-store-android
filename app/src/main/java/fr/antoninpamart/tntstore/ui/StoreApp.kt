@@ -49,6 +49,8 @@ private data class RestoreRoute(val deviceId: String)
 class EntryActions(
     val install: (StoreEntry) -> Unit,
     val cancel: (StoreEntry) -> Unit,
+    val report: (StoreEntry) -> Unit,
+    val setBeta: (StoreEntry, Boolean) -> Unit,
     val confirm: (Intent) -> Unit,
     val open: (StoreEntry) -> Unit,
     val uninstall: (StoreEntry) -> Unit,
@@ -78,6 +80,8 @@ fun StoreApp(
     val actions = EntryActions(
         install = { withInstallPermission { viewModel.install(it) } },
         cancel = viewModel::cancel,
+        report = viewModel::report,
+        setBeta = viewModel::setBeta,
         confirm = context::tryStart,
         open = { entry ->
             context.packageManager.getLaunchIntentForPackage(entry.packageName)?.let(context::tryStart)

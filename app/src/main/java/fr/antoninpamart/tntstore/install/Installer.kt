@@ -6,11 +6,13 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.core.content.IntentCompat
+import fr.antoninpamart.tntstore.BuildConfig
 import fr.antoninpamart.tntstore.R
-import fr.antoninpamart.tntstore.data.Apk
 import fr.antoninpamart.tntstore.data.InstalledApps
+import fr.antoninpamart.tntstore.data.Release
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -32,8 +34,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
-/** Un échec qu'on sait expliquer à l'utilisateur. */
-class InstallException(@param:StringRes val userMessage: Int) : Exception()
+/**
+ * Un échec qu'on sait expliquer à l'utilisateur.
+ *
+ * @property code le nom de l'échec dans un signalement, ou `null` si le
+ *   développeur n'y peut rien.
+ */
+class InstallException(@param:StringRes val userMessage: Int, val code: String?, val detail: String? = null) :
+    Exception(detail)
 
 /**
  * Installe et met à jour les apps avec le `PackageInstaller` d'Android :
@@ -55,6 +63,7 @@ class Installer(
     private val installedApps: InstalledApps,
     private val scope: CoroutineScope,
     private val onInstalled: () -> Unit,
+    private val sendReport: suspend (InstallReport) -> Boolean,
 ) {
     private val packageInstaller = context.packageManager.packageInstaller
 
@@ -71,9 +80,9 @@ class Installer(
     private val downloadSlots = Semaphore(2)
     private val sessionLock = Mutex()
 
-    fun install(packageName: String, apk: Apk): Job {
+    fun install(packageName: String, release: Release): Job {
         jobs[packageName]?.takeUnless { it.isCompleted }?.let { return it }
-        return scope.launch { run(packageName, apk) }.also { jobs[packageName] = it }
+        return scope.launch { run(packageName, release) }.also { jobs[packageName] = it }
     }
 
     fun cancel(packageName: String) {
@@ -81,12 +90,28 @@ class Installer(
         setStatus(packageName, null)
     }
 
-    private suspend fun run(packageName: String, apk: Apk) {
+    /** Envoie le signalement préparé après un échec. Seul un geste de l'utilisateur l'appelle. */
+    fun report(packageName: String) {
+        val failure = _statuses.value[packageName] as? InstallStatus.Failed ?: return
+        val report = failure.report ?: return
+        if (failure.reportStatus == ReportStatus.Sending || failure.reportStatus == ReportStatus.Sent) return
+        val sending = failure.copy(reportStatus = ReportStatus.Sending)
+        setStatus(packageName, sending)
+        scope.launch {
+            val result = if (sendReport(report)) ReportStatus.Sent else ReportStatus.Failed
+            // Entre-temps, l'utilisateur a pu relancer l'installation.
+            _statuses.update {
+                if (it[packageName] == sending) it + (packageName to sending.copy(reportStatus = result)) else it
+            }
+        }
+    }
+
+    private suspend fun run(packageName: String, release: Release) {
         var file: File? = null
         try {
             setStatus(packageName, InstallStatus.Queued)
             file = downloadSlots.withPermit {
-                downloader.download(packageName, apk) {
+                downloader.download(packageName, release.apk) {
                     setStatus(packageName, InstallStatus.Downloading(it))
                 }
             }
@@ -103,7 +128,7 @@ class Installer(
             setStatus(packageName, null)
             throw e
         } catch (e: InstallException) {
-            setStatus(packageName, InstallStatus.Failed(e.userMessage))
+            setStatus(packageName, InstallStatus.Failed(e.userMessage, e.toReport(packageName, release)))
         } catch (_: IOException) {
             setStatus(packageName, InstallStatus.Failed(R.string.error_download))
         } finally {
@@ -111,14 +136,30 @@ class Installer(
         }
     }
 
+    private fun InstallException.toReport(packageName: String, release: Release): InstallReport? = code?.let {
+        InstallReport(
+            packageName = packageName,
+            appVersion = release.tag.take(100),
+            error = it,
+            detail = detail?.take(500),
+            deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".take(100),
+            androidApi = Build.VERSION.SDK_INT,
+            storeVersion = BuildConfig.VERSION_NAME,
+        )
+    }
+
     /** L'APK reçu est-il bien celui de l'app annoncée par le catalogue ? */
     private suspend fun check(packageName: String, file: File) = withContext(Dispatchers.IO) {
         val archive = context.packageManager.getPackageArchiveInfo(file.path, 0)
-            ?: throw InstallException(R.string.error_invalid_apk)
-        if (archive.packageName != packageName) throw InstallException(R.string.error_wrong_package)
+            ?: throw InstallException(R.string.error_invalid_apk, "invalid_apk")
+        if (archive.packageName != packageName) throw InstallException(R.string.error_wrong_package, "wrong_package", archive.packageName)
         val installed = installedApps.find(packageName)
         if (installed != null && archive.longVersionCode < installed.versionCode) {
-            throw InstallException(R.string.error_downgrade)
+            throw InstallException(
+                R.string.error_downgrade,
+                "downgrade",
+                "versionCode ${archive.longVersionCode} < ${installed.versionCode}",
+            )
         }
     }
 
@@ -148,21 +189,26 @@ class Installer(
                 val status = event.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     val intent = IntentCompat.getParcelableExtra(event, Intent.EXTRA_INTENT, Intent::class.java)
-                        ?: throw InstallException(R.string.error_install)
+                        ?: throw InstallException(R.string.error_install, "install")
                     setStatus(packageName, InstallStatus.AwaitingConfirmation(intent))
                     _confirmations.trySend(intent)
                     continue
                 }
                 finished = true
+                val detail = event.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 when (status) {
                     PackageInstaller.STATUS_SUCCESS -> return
                     // L'utilisateur a refusé : ce n'est pas une erreur.
                     PackageInstaller.STATUS_FAILURE_ABORTED -> throw CancellationException()
-                    PackageInstaller.STATUS_FAILURE_CONFLICT -> throw InstallException(R.string.error_conflict)
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> throw InstallException(R.string.error_storage)
-                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> throw InstallException(R.string.error_incompatible)
-                    PackageInstaller.STATUS_FAILURE_BLOCKED -> throw InstallException(R.string.error_blocked)
-                    else -> throw InstallException(R.string.error_install)
+                    PackageInstaller.STATUS_FAILURE_CONFLICT ->
+                        throw InstallException(R.string.error_conflict, "conflict", detail)
+                    PackageInstaller.STATUS_FAILURE_STORAGE ->
+                        throw InstallException(R.string.error_storage, code = null)
+                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
+                        throw InstallException(R.string.error_incompatible, "incompatible", detail)
+                    PackageInstaller.STATUS_FAILURE_BLOCKED ->
+                        throw InstallException(R.string.error_blocked, "blocked", detail)
+                    else -> throw InstallException(R.string.error_install, "install", detail)
                 }
             }
         } finally {
