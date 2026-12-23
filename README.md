@@ -7,6 +7,7 @@ Le dépôt contient l'app Android, à la racine, et l'[API des comptes](api/READ
 ## Fonctionnement
 
 - Le catalogue vient du site : `https://store.antoninpamart.fr/apps.json`. Chaque entrée doit avoir un `packageName`.
+- Les apps sont rangées par propriétaire GitHub (`owner`), compte personnel ou organisation. Le filtre en haut de la liste apparaît dès qu'il y en a plusieurs.
 - Les versions, les notes et les APK viennent des releases GitHub de chaque dépôt.
 - Une mise à jour est proposée quand le tag de la release (`v1.2.0`) dépasse le `versionName` installé. **Le tag et le `versionName` de l'APK doivent donc être identiques**, au `v` près.
 - Chaque APK est comparé à l'empreinte SHA-256 fournie par GitHub, puis Android vérifie sa signature.

@@ -35,6 +35,16 @@ class CatalogTest {
     }
 
     @Test
+    fun `range les apps par proprietaire sans tenir compte des majuscules`() {
+        val apps = parseCatalog(
+            """[{"owner":"Zoe","repo":"z","packageName":"z"},{"owner":"bob","repo":"b2","packageName":"b2"},
+                {"owner":"Alice","repo":"a","packageName":"a"},{"owner":"bob","repo":"b1","packageName":"b1"}]"""
+        )
+        // À l'intérieur d'un propriétaire, l'ordre du catalogue est gardé.
+        assertEquals(listOf("a", "b2", "b1", "z"), apps.map { it.packageName })
+    }
+
+    @Test
     fun `ignore les brouillons et les releases sans APK`() {
         val result = releases(
             release("v3.0.0", asset("app.apk"), extra = ""","draft":true"""),

@@ -6,6 +6,7 @@
     <string name="section_updates">Mises à jour</string>
     <string name="section_installed">Installées</string>
     <string name="section_available">Disponibles</string>
+    <string name="all_owners">Tous</string>
     <string name="update_all">Tout mettre à jour</string>
 
     <string name="action_install">Installer</string>
@@ -25,6 +26,7 @@
     <string name="status_unavailable">Aucune version publiée</string>
 
     <string name="version_change">%1$s → %2$s</string>
+    <string name="label_owner">Propriétaire</string>
     <string name="label_installed">Installée</string>
     <string name="label_latest">Dernière version</string>
     <string name="label_size">Taille</string>

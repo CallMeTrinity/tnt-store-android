@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,10 +53,16 @@ fun ListScreen(
     state: UiState,
     actions: EntryActions,
     onRefresh: () -> Unit,
-    onUpdateAll: () -> Unit,
+    onUpdateAll: (List<StoreEntry>) -> Unit,
     onSelect: (StoreEntry) -> Unit,
     onAccount: () -> Unit,
 ) {
+    val owners = state.entries.map { it.app.owner }.distinct()
+    var selectedOwner by rememberSaveable { mutableStateOf<String?>(null) }
+    // Un propriétaire retiré du catalogue ne doit pas laisser une liste vide.
+    val owner = selectedOwner?.takeIf { it in owners }
+    val entries = if (owner == null) state.entries else state.entries.filter { it.app.owner == owner }
+
     Scaffold(topBar = { StoreHeader(onAccount) }) { padding ->
         PullToRefreshBox(
             isRefreshing = state.loading,
@@ -70,26 +83,48 @@ fun ListScreen(
                     if (!state.loading) item { EmptyCatalog(onRefresh) }
                 } else {
                     if (state.failed) item { OfflineNotice() }
-                    val updates = state.entries.filter { it.status == AppStatus.UpdateAvailable }
+                    if (owners.size > 1) {
+                        item(key = "owners") { OwnerFilter(owners, owner, onSelect = { selectedOwner = it }) }
+                    }
+                    val updates = entries.filter { it.status == AppStatus.UpdateAvailable }
                     section(R.string.section_updates, updates, state, actions, onSelect, action = {
                         if (updates.size > 1) {
-                            TextButton(onClick = onUpdateAll) { ButtonLabel(R.string.update_all) }
+                            TextButton(onClick = { onUpdateAll(updates) }) { ButtonLabel(R.string.update_all) }
                         }
                     })
                     section(
                         R.string.section_installed,
-                        state.entries.filter { it.status == AppStatus.UpToDate },
+                        entries.filter { it.status == AppStatus.UpToDate },
                         state, actions, onSelect,
                     )
                     section(
                         R.string.section_available,
-                        state.entries.filter {
+                        entries.filter {
                             it.status == AppStatus.NotInstalled || it.status == AppStatus.Unavailable
                         },
                         state, actions, onSelect,
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OwnerFilter(owners: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(listOf(null) + owners) { owner ->
+            FilterChip(
+                selected = owner == selected,
+                onClick = { onSelect(owner) },
+                label = { Text(owner ?: stringResource(R.string.all_owners)) },
+                shape = MaterialTheme.shapes.small,
+                colors = FilterChipDefaults.filterChipColors(
+                    labelColor = Coal400,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
         }
     }
 }
@@ -147,6 +182,13 @@ fun EntryCard(entry: StoreEntry, install: InstallStatus?, actions: EntryActions,
                     style = MaterialTheme.typography.titleMedium,
                     color = Coal100,
                     maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    entry.app.owner,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Coal400,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(versionLine(entry), style = MaterialTheme.typography.labelMedium, color = Coal400)

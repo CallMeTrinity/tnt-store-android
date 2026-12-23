@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0]
+
+- Les applications sont rangées par propriétaire GitHub, affiché sur chacune d'elles.
+- Un filtre en haut de la liste n'affiche que les applications d'un propriétaire.
+
 ## [1.2.0]
 
 - Versions bêta : active-les sur la fiche d'une application pour recevoir ses versions de test.

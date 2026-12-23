@@ -7,7 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import fr.antoninpamart.tntstore.TntStoreApp
 import fr.antoninpamart.tntstore.account.AccountRepository
-import fr.antoninpamart.tntstore.data.AppStatus
 import fr.antoninpamart.tntstore.data.StoreEntry
 import fr.antoninpamart.tntstore.data.StoreRepository
 import fr.antoninpamart.tntstore.install.InstallStatus
@@ -61,8 +60,7 @@ class StoreViewModel(
 
     fun installAll(entries: List<StoreEntry>) = entries.forEach(::install)
 
-    fun updateAll() {
-        val updates = state.value.entries.filter { it.status == AppStatus.UpdateAvailable }
+    fun updateAll(updates: List<StoreEntry>) {
         // TNT Store en dernier : sa mise à jour le ferme, et stopperait les autres.
         val (self, others) = updates.partition { it.packageName == ownPackage }
         viewModelScope.launch {

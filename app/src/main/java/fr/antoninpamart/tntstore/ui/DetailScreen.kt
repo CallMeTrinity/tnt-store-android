@@ -93,6 +93,7 @@ private fun Summary(entry: StoreEntry, install: InstallStatus?, actions: EntryAc
 
         val installed = entry.installed
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Fact(R.string.label_owner, entry.app.owner)
             Fact(
                 R.string.label_installed,
                 if (installed == null) stringResource(R.string.not_installed)

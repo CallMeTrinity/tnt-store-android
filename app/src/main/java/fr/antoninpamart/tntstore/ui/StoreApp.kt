@@ -99,7 +99,7 @@ fun StoreApp(
                 state = state,
                 actions = actions,
                 onRefresh = viewModel::refresh,
-                onUpdateAll = { withInstallPermission(viewModel::updateAll) },
+                onUpdateAll = { updates -> withInstallPermission { viewModel.updateAll(updates) } },
                 onSelect = showDetail,
                 onAccount = { navController.navigate(AccountRoute) { launchSingleTop = true } },
             )
