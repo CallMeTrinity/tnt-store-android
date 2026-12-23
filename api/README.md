@@ -24,12 +24,22 @@ L'API répond sur `https://tnt-store-api.ddev.site`. Les emails arrivent dans Ma
 | `GET` | `/v1/health` | Vérifie que l'API répond |
 | `POST` | `/v1/auth/code` | Envoie un code à `{email}` |
 | `POST` | `/v1/auth/verify` | Échange `{email, code}` contre `{token, email}` |
+| `POST` | `/v1/reports` | Signale un échec d'installation |
 | `POST` | `/v1/auth/logout` | Ferme la session |
 | `GET`, `DELETE` | `/v1/me` | Lit ou supprime le compte |
 | `GET` | `/v1/devices` | Liste les appareils et leurs apps |
 | `PUT`, `DELETE` | `/v1/devices/{uuid}` | Enregistre ou retire un appareil |
 
-Sauf les trois premières, toutes demandent `Authorization: Bearer <token>`.
+Sauf les quatre premières, toutes demandent `Authorization: Bearer <token>`.
+
+## Signalements
+
+`/v1/reports` est anonyme : ni compte, ni adresse IP enregistrée. Le premier signalement d'un problème (même app, même version, même erreur) envoie un email à `MAILER_FROM`, dans la limite de 10 par jour. Tout est effacé après 180 jours, au signalement suivant.
+
+```sh
+ddev exec bin/console app:reports              # en local
+/opt/php8.4/bin/php bin/console app:reports    # sur le serveur, dans le dossier de l'API
+```
 
 ## Choix de sécurité
 

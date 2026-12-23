@@ -1,0 +1,10 @@
+Une installation a échoué et quelqu'un l'a signalé.
+
+Application : {{ report.packageName }} {{ report.appVersion }}
+Erreur : {{ report.error }}
+Détail : {{ report.detail ?? 'aucun' }}
+Téléphone : {{ report.deviceModel }}, API Android {{ report.androidApi }}
+TNT Store : {{ report.storeVersion }}
+
+Les prochains signalements du même problème seront enregistrés sans nouvel email.
+Pour tous les voir : bin/console app:reports

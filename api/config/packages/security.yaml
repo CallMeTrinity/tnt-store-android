@@ -19,5 +19,5 @@ security:
 
     # Seule la première règle qui correspond s'applique.
     access_control:
-        - { path: ^/v1/(health|auth/code|auth/verify)$, roles: PUBLIC_ACCESS }
+        - { path: ^/v1/(health|auth/code|auth/verify|reports)$, roles: PUBLIC_ACCESS }
         - { path: ^/v1, roles: IS_AUTHENTICATED }

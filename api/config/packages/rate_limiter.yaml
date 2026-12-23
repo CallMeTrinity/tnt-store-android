@@ -20,3 +20,17 @@ rate_limiter:
         policy: sliding_window
         limit: 60
         interval: '1 hour'
+    # Les signalements sont anonymes : n'importe qui peut appeler cette route.
+    report_per_ip:
+        policy: sliding_window
+        limit: 10
+        interval: '1 hour'
+    report_global:
+        policy: sliding_window
+        limit: 200
+        interval: '1 day'
+    # Au-delà, les signalements sont enregistrés sans prévenir par email.
+    report_email:
+        policy: sliding_window
+        limit: 10
+        interval: '1 day'

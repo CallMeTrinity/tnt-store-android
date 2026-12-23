@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\AccessTokenManager;
 use App\Security\LoginCodeManager;
+use App\Security\RateLimit;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -18,7 +19,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
-use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -44,9 +44,9 @@ final readonly class AuthController
         Request $request,
         LoggerInterface $logger,
     ): Response {
-        $this->limit($this->codePerIpLimiter, $request->getClientIp());
-        $this->limit($this->codePerEmailLimiter, $payload->email);
-        $this->limit($this->codeGlobalLimiter, 'all');
+        RateLimit::enforce($this->codePerIpLimiter, $request->getClientIp());
+        RateLimit::enforce($this->codePerEmailLimiter, $payload->email);
+        RateLimit::enforce($this->codeGlobalLimiter, 'all');
 
         try {
             $this->codes->send($payload->email);
@@ -68,7 +68,7 @@ final readonly class AuthController
         EntityManagerInterface $entityManager,
         ClockInterface $clock,
     ): JsonResponse {
-        $this->limit($this->verifyPerIpLimiter, $request->getClientIp());
+        RateLimit::enforce($this->verifyPerIpLimiter, $request->getClientIp());
 
         if (!$this->codes->verify($payload->email, $payload->code)) {
             throw new UnauthorizedHttpException('Bearer', 'Code invalide ou expiré.');
@@ -81,13 +81,5 @@ final readonly class AuthController
         }
 
         return new JsonResponse(['token' => $this->tokens->create($user), 'email' => $user->getEmail()]);
-    }
-
-    private function limit(RateLimiterFactoryInterface $factory, ?string $key): void
-    {
-        $limit = $factory->create($key)->consume();
-        if (!$limit->isAccepted()) {
-            throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()), 'Trop de demandes.');
-        }
     }
 }
