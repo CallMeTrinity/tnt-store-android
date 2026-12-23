@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.TNTStore" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Visible une fraction de seconde, avant que Compose ne dessine. -->
+    <style name="Theme.TNTStore" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/coal_950</item>
+    </style>
 </resources>

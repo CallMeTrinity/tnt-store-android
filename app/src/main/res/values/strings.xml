@@ -1,3 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TNT Store</string>
+    <string name="tagline">Dépôt d’APK personnel</string>
+
+    <string name="section_updates">Mises à jour</string>
+    <string name="section_installed">Installées</string>
+    <string name="section_available">Disponibles</string>
+    <string name="update_all">Tout mettre à jour</string>
+
+    <string name="action_install">Installer</string>
+    <string name="action_update">Mettre à jour</string>
+    <string name="action_open">Ouvrir</string>
+    <string name="action_uninstall">Désinstaller</string>
+    <string name="action_confirm">Confirmer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_back">Retour</string>
+    <string name="action_github">Voir sur GitHub</string>
+
+    <string name="status_queued">En attente</string>
+    <string name="status_downloading">Téléchargement %1$d %%</string>
+    <string name="status_installing">Installation</string>
+    <string name="status_awaiting">Android attend ta confirmation</string>
+    <string name="status_unavailable">Aucune version publiée</string>
+
+    <string name="version_change">%1$s → %2$s</string>
+    <string name="label_installed">Installée</string>
+    <string name="label_latest">Dernière version</string>
+    <string name="label_size">Taille</string>
+    <string name="label_date">Publiée le</string>
+    <string name="not_installed">Non</string>
+    <string name="version_unknown">inconnue</string>
+    <string name="prerelease">Préversion</string>
+    <string name="versions">Versions</string>
+    <string name="no_notes">Pas de notes de version.</string>
+    <string name="self_update_notice">TNT Store se fermera pendant sa mise à jour. Il suffira de le rouvrir.</string>
+
+    <string name="offline">Impossible de tout rafraîchir. Certaines informations peuvent dater.</string>
+    <string name="empty_title">Catalogue indisponible</string>
+    <string name="empty_text">Vérifie ta connexion, puis réessaie.</string>
+
+    <string name="permission_title">Autoriser les installations</string>
+    <string name="permission_text">Android demande ton accord une fois avant que TNT Store puisse installer des applications. Active l’autorisation dans l’écran suivant, puis reviens ici.</string>
+    <string name="permission_open">Ouvrir les réglages</string>
+
+    <string name="error_download">Le téléchargement a échoué. Vérifie ta connexion.</string>
+    <string name="error_no_digest">GitHub ne fournit pas d’empreinte pour cet APK : impossible de le vérifier.</string>
+    <string name="error_digest">Le fichier reçu ne correspond pas à celui publié. Il a été supprimé.</string>
+    <string name="error_invalid_apk">Le fichier reçu n’est pas un APK valide.</string>
+    <string name="error_wrong_package">Cet APK contient une autre application que celle annoncée.</string>
+    <string name="error_downgrade">La version installée est plus récente que celle-ci.</string>
+    <string name="error_conflict">La clé de signature a changé. Désinstalle l’application, puis réinstalle-la. Ses données locales seront perdues.</string>
+    <string name="error_storage">Pas assez d’espace sur le téléphone.</string>
+    <string name="error_incompatible">Cette application n’est pas compatible avec ce téléphone.</string>
+    <string name="error_blocked">Android a bloqué l’installation.</string>
+    <string name="error_install">L’installation a échoué.</string>
+
+    <string name="channel_updates">Mises à jour disponibles</string>
+    <plurals name="updates_available">
+        <item quantity="one">%1$d mise à jour disponible</item>
+        <item quantity="many">%1$d mises à jour disponibles</item>
+        <item quantity="other">%1$d mises à jour disponibles</item>
+    </plurals>
 </resources>
