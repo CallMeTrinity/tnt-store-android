@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.1]
+
+- Les polices du site sont intégrées à l'application. Les titres s'affichent maintenant correctement, même si une autre police est choisie dans les réglages du téléphone.
+
 ## [1.0.0]
 
 Première version de TNT Store pour Android.

@@ -1,31 +1,46 @@
 package fr.antoninpamart.tntstore.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import fr.antoninpamart.tntstore.R
 
-/** Police condensée d'Android, la plus proche de Big Shoulders Display. */
-private val Display = FontFamily(Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Bold))
+// Les polices du site, embarquées dans l'app. Celles du système ne sont pas
+// fiables : sur un Samsung, l'utilisateur peut les remplacer dans ses réglages.
+
+/** Une police variable tient toutes ses graisses dans un seul fichier. */
+@OptIn(ExperimentalTextApi::class)
+private fun variableFont(file: Int, weight: FontWeight) =
+    Font(file, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+
+private val Display = FontFamily(
+    variableFont(R.font.big_shoulders_display, FontWeight.Bold),
+    variableFont(R.font.big_shoulders_display, FontWeight.Black),
+)
+
+private val Body = FontFamily(
+    variableFont(R.font.archivo, FontWeight.Normal),
+    variableFont(R.font.archivo, FontWeight.Bold),
+)
+
+val Mono = FontFamily(Font(R.font.ibm_plex_mono))
+
+private val display = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold)
+private val body = TextStyle(fontFamily = Body, fontWeight = FontWeight.Normal)
 
 val Typography = Typography(
-    headlineLarge = TextStyle(
-        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 36.sp, letterSpacing = 0.5.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = 0.5.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp, letterSpacing = 0.2.sp,
-    ),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
+    headlineLarge = display.copy(fontSize = 40.sp, lineHeight = 40.sp, letterSpacing = 0.8.sp),
+    headlineSmall = display.copy(fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = 0.6.sp),
+    titleMedium = display.copy(fontSize = 22.sp, lineHeight = 25.sp, letterSpacing = 0.4.sp),
+    bodyLarge = body.copy(fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = body.copy(fontSize = 14.sp, lineHeight = 21.sp),
     // Boutons.
-    labelLarge = TextStyle(
-        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.8.sp,
-    ),
+    labelLarge = display.copy(fontSize = 17.sp, lineHeight = 20.sp, letterSpacing = 1.sp),
     // Versions, tailles, dates.
-    labelMedium = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp),
+    labelMedium = TextStyle(fontFamily = Mono, fontSize = 12.sp, lineHeight = 17.sp),
 )

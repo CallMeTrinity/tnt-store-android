@@ -14,13 +14,13 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.antoninpamart.tntstore.ui.theme.Blaze400
 import fr.antoninpamart.tntstore.ui.theme.Coal100
+import fr.antoninpamart.tntstore.ui.theme.Mono
 
 /** Les seuls éléments Markdown utiles à des notes de version. */
 sealed interface Block {
@@ -70,7 +70,7 @@ private fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString
         val (bold, code, label, url, bareUrl) = match.destructured
         when {
             bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Coal100)) { append(bold) }
-            code.isNotEmpty() -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(code) }
+            code.isNotEmpty() -> withStyle(SpanStyle(fontFamily = Mono)) { append(code) }
             url.isNotEmpty() -> withLink(LinkAnnotation.Url(url, linkStyle)) { append(label) }
             else -> withLink(LinkAnnotation.Url(bareUrl, linkStyle)) { append(bareUrl) }
         }

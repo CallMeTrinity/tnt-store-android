@@ -19,6 +19,8 @@ La version Android de [TNT Store](https://store.antoninpamart.fr) : elle install
 | `update/` | Recherche périodique des mises à jour et notification. |
 | `ui/` | Écrans Compose et `StoreViewModel`. |
 
+Les polices de `res/font` viennent de Google Fonts, sous licence OFL (voir `licenses/`).
+
 ## Développement
 
 ```sh
