@@ -1,0 +1,120 @@
+name: API
+
+# Teste l'API à chaque changement dans api/, puis la déploie depuis main.
+# Les tags vX.Y.Z ne concernent que l'app Android (release.yml).
+on:
+  push:
+    branches: ['**']
+    paths: ['api/**', '.github/workflows/api.yml']
+  pull_request:
+    paths: ['api/**', '.github/workflows/api.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: '8.4'
+
+jobs:
+  check:
+    name: Style, analyse et tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/db?serverVersion=10.11.2-MariaDB&charset=utf8mb4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, intl, pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer audit --no-dev
+      - run: composer cs
+      - run: composer phpstan
+      - name: Base de test
+        run: |
+          php bin/console doctrine:database:create --env=test
+          php bin/console doctrine:migrations:migrate --env=test --no-interaction
+          php bin/console doctrine:schema:validate --env=test
+      - run: composer test
+
+  deploy:
+    name: Déploiement Infomaniak
+    needs: check
+    # Sans la variable API_APP_DIR, l'hébergement n'est pas prêt : on ne fait rien.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.API_APP_DIR != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://api.store.antoninpamart.fr/v1/health
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ vars.SSH_HOST }}
+      SSH_USER: ${{ vars.SSH_USER }}
+      APP_DIR: ${{ vars.API_APP_DIR }}
+      # `php` seul peut pointer sur une version plus ancienne que celle du site.
+      REMOTE_PHP: ${{ vars.REMOTE_PHP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+      # --no-scripts : le cache compilé ici contiendrait les chemins du runner.
+      - run: composer install --working-dir=api --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --no-scripts
+
+      - name: Configurer SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # rsync --delete viderait un mauvais dossier. Le .env.local posé à la main
+      # prouve qu'on vise bien celui de l'API.
+      - name: Vérifier le dossier cible
+        run: ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" "test -f '$APP_DIR/.env.local' && grep -q '^MAILER_FROM=' '$APP_DIR/.env.local'"
+
+      # -rlptz et non -a : changer le propriétaire est refusé sur le mutualisé.
+      # Les trois fichiers exclus à la racine sont ceux qu'Infomaniak a créés.
+      - name: Synchroniser le code
+        run: |
+          rsync -rlptz --delete \
+            --exclude='/.env.local' --exclude='/var/' \
+            --exclude='/.htaccess' --exclude='/.user.ini' --exclude='/.infomaniak-maintenance.html' \
+            --exclude='/.ddev/' --exclude='/tests/' --exclude='/.env.test' \
+            -e "ssh -i $HOME/.ssh/id_deploy" \
+            api/ "$SSH_USER@$SSH_HOST:$APP_DIR/"
+
+      - name: Migrations et cache
+        run: |
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" \
+            "set -e; cd '$APP_DIR'; export APP_ENV=prod APP_DEBUG=0; \
+             $REMOTE_PHP bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration; \
+             $REMOTE_PHP bin/console cache:clear --no-interaction"
+
+      - name: Vérifier que l'API répond
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://api.store.antoninpamart.fr/v1/health

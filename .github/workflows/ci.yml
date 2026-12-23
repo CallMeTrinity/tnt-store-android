@@ -1,9 +1,11 @@
-name: CI
+name: CI Android
 
 on:
   push:
     branches: ['**']
+    paths-ignore: ['api/**', '.github/workflows/api.yml']
   pull_request:
+    paths-ignore: ['api/**', '.github/workflows/api.yml']
 
 permissions:
   contents: read

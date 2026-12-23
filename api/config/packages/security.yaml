@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        api:
+            pattern: ^/v1
+            stateless: true
+            provider: app_user_provider
+            access_token:
+                token_handler: App\Security\AccessTokenHandler
+
+    # Seule la première règle qui correspond s'applique.
+    access_control:
+        - { path: ^/v1/(health|auth/code|auth/verify)$, roles: PUBLIC_ACCESS }
+        - { path: ^/v1, roles: IS_AUTHENTICATED }

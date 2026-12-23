@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Empêche d'inonder une boîte mail de codes.
+    code_per_email:
+        policy: sliding_window
+        limit: 5
+        interval: '1 hour'
+    code_per_ip:
+        policy: sliding_window
+        limit: 20
+        interval: '1 hour'
+    # Plafond global. L'adresse d'envoi sert aussi à d'autres usages et son quota
+    # Infomaniak est de 100 à 200 emails par jour : les codes n'en prennent qu'une
+    # partie, même si quelqu'un contourne les deux limites précédentes.
+    code_global:
+        policy: sliding_window
+        limit: 50
+        interval: '1 day'
+    verify_per_ip:
+        policy: sliding_window
+        limit: 60
+        interval: '1 hour'

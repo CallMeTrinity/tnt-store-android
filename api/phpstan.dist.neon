@@ -1,0 +1,15 @@
+# Boilerplate Symfony du pôle Code : niveau max dès le départ.
+# Interdit : baisser le niveau, ajouter une baseline ou des ignoreErrors pour faire passer l'analyse.
+parameters:
+    level: max
+    paths:
+        - src/
+        - tests/
+    excludePaths:
+        # Chargeur pour l'extension Doctrine, pas du code applicatif.
+        - tests/object-manager.php
+    symfony:
+        # Conteneur compilé : lancer bin/console cache:warmup --env=dev avant l'analyse (fait par composer phpstan).
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    doctrine:
+        objectManagerLoader: tests/object-manager.php
